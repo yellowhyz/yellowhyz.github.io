@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>图片点击气泡效果</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      padding: 20px;
+    }
+
+    #clickImage {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+    }
+
+    /* 气泡样式 */
+    .bubble {
+      position: absolute;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+      z-index: 100;
+      animation: bubbleFadeIn 0.3s ease-out;
+      max-width: 200px;
+      pointer-events: none;
+    }
+
+    .bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 8px 0;
+      border-style: solid;
+      border-color: #764ba2 transparent transparent transparent;
+    }
+
+    /* 红色叉样式 */
+    .cross {
+      position: absolute;
+      color: #ff4757;
+      font-size: 48px;
+      font-weight: bold;
+      z-index: 100;
+      animation: crossFadeIn 0.2s ease-out;
+      text-shadow: 0 2px 8px rgba(255, 71, 87, 0.3);
+      pointer-events: none;
+    }
+
+    @keyframes bubbleFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes crossFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.5) rotate(-45deg);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+    }
+
+    .hint {
+      text-align: center;
+      margin-top: 15px;
+      color: #666;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <img src="img/图片1.jpg" alt="测试图片" id="clickImage">
+    <p class="hint">违章作业图片</p>
+  </div>
+
+  <script>
+    const img = document.getElementById('clickImage');
+    const container = document.querySelector('.container');
+
+    // 定义热点区域（使用百分比坐标，适应不同屏幕尺寸）
+    // x, y: 左上角位置百分比, width, height: 区域大小百分比
+    const hotspots = [
+      {
+        x: 20, y: 30, width: 25, height: 20,
+        text: '🎉对咯！这是一处违章点，违反了xxxxx，有xxxx的风险！',
+        offsetY: -80
+      },
+      {
+        x: 55, y: 45, width: 25, height: 20,
+        text: '✨ 对咯！这是一处违章点，违反了xxxxx，有xxxx的风险！',
+        offsetY: -80
+      },
+      {
+        x: 35, y: 65, width: 20, height: 15,
+        text: '🌟 对咯！这是一处违章点，违反了xxxxx，有xxxx的风险！',
+        offsetY: -60
+      }
+    ];
+
+    img.addEventListener('click', (e) => {
+      // 获取图片的实际位置和尺寸
+      const rect = img.getBoundingClientRect();
+
+      // 计算点击位置相对于图片的百分比
+      const clickX = ((e.clientX - rect.left) / rect.width) * 100;
+      const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+
+      // 清除之前的气泡和叉
+      clearPreviousElements();
+
+      // 检查是否点击了热点区域
+      let hitHotspot = false;
+      for (const hotspot of hotspots) {
+        if (
+          clickX >= hotspot.x && clickX <= hotspot.x + hotspot.width &&
+          clickY >= hotspot.y && clickY <= hotspot.y + hotspot.height
+        ) {
+          // 显示气泡
+          showBubble(
+            (hotspot.x + hotspot.width / 2) * rect.width / 100,
+            hotspot.y * rect.height / 100,
+            hotspot.text,
+            hotspot.offsetY
+          );
+          hitHotspot = true;
+          break;
+        }
+      }
+
+      // 如果没有命中热点，显示红色叉
+      if (!hitHotspot) {
+        showCross(
+          (e.clientX - rect.left),
+          (e.clientY - rect.top)
+        );
+      }
+    });
+
+    // 清除之前的元素
+    function clearPreviousElements() {
+      const prevBubble = document.querySelector('.bubble');
+      const prevCross = document.querySelector('.cross');
+      if (prevBubble) prevBubble.remove();
+      if (prevCross) prevCross.remove();
+    }
+
+    // 显示气泡
+    function showBubble(x, y, text, offsetY = -80) {
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+
+      // 设置气泡位置（水平居中，在点击位置上方）
+      bubble.style.left = `${x}px`;
+      bubble.style.top = `${y + offsetY}px`;
+      bubble.style.transform = 'translateX(-50%)';
+
+      container.appendChild(bubble);
+    }
+
+    // 显示红色叉
+    function showCross(x, y) {
+      const cross = document.createElement('div');
+      cross.className = 'cross';
+      cross.textContent = '✗';
+
+      // 设置叉的位置（居中于点击位置）
+      cross.style.left = `${x}px`;
+      cross.style.top = `${y}px`;
+      cross.style.transform = 'translate(-50%, -50%)';
+
+      container.appendChild(cross);
+
+      // 2秒后消失
+      setTimeout(() => {
+        if (cross.parentNode) {
+          cross.style.animation = 'fadeOut 0.5s ease-out forwards';
+          setTimeout(() => {
+            if (cross.parentNode) cross.remove();
+          }, 500);
+        }
+      }, 2000);
+    }
+  </script>
+</body>
+
+</html>
